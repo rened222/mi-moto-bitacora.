@@ -1,0 +1,21 @@
+{
+  "name": "MI MOTO - Bitácora de mantenimiento",
+  "short_name": "MI MOTO",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f5f9",
+  "theme_color": "#101827",
+  "description": "Historial de mantenimiento, repuestos y gastos de tus motocicletas.",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Bitácora personal de mantenimiento de motocicletas">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MI MOTO — Bitácora</title>
+<style>
+:root{--bg:#f2f5f9;--card:#fff;--ink:#172033;--muted:#687386;--line:#e4e9f0;--blue:#2457d6;--navy:#101827;--green:#16845b;--red:#c23b43;--amber:#a96608}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 18px;border-bottom:4px solid #2d64e8}
+.head{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:22px;font-weight:850;letter-spacing:.8px}.sub{color:#c5d0e0;font-size:12px}
+main{max-width:980px;margin:18px auto;padding:0 14px 36px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button,.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:700;background:var(--blue);color:white;cursor:pointer;font-size:14px}
+button.secondary{background:#e8edf7;color:#24334e}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:7px 10px;font-size:12px}
+select,input,textarea{width:100%;padding:11px 12px;border:1px solid #d8dfeb;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+label{display:block;font-size:12px;font-weight:750;color:#526078;margin:0 0 5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 3px 12px #17203308}
+.metric{font-size:21px;font-weight:850;margin-top:4px}.muted{color:var(--muted);font-size:12px}
+h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 12px;margin-bottom:8px}
+.tabs button{white-space:nowrap;background:#e7ebf3;color:#33415b}.tabs button.active{background:var(--navy);color:white}
+.section{display:none}.section.active{display:block}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.listitem{padding:13px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}
+.pill{display:inline-block;border-radius:20px;background:#edf2ff;color:#254fb2;padding:3px 8px;font-size:11px;font-weight:750}
+.money{font-weight:850}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.empty{padding:24px 10px;text-align:center;color:var(--muted)}
+.note{background:#fff8e9;border:1px solid #f2dfb8;border-radius:12px;padding:11px 13px;color:#75501b;font-size:12px;margin:12px 0}
+.hidden{display:none!important}.total{color:var(--green)}
+@media(max-width:620px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid,.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.metric{font-size:19px}.head{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><div class="brand">🏍️ MI MOTO</div><div class="sub">BITÁCORA DE MANTENIMIENTO</div></div><div class="sub" id="today"></div></div></header>
+<main>
+  <div class="toolbar">
+    <button onclick="showSection('registro')">＋ Registrar mantenimiento</button>
+    <button class="secondary" onclick="exportJSON()">⬇ Copia de seguridad</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">⬆ Restaurar copia</button>
+    <input id="importFile" class="hidden" type="file" accept="application/json" onchange="importJSON(event)">
+  </div>
+  <div class="tabs">
+    <button class="active" data-tab="inicio" onclick="showSection('inicio')">Resumen</button>
+    <button data-tab="registro" onclick="showSection('registro')">Registrar</button>
+    <button data-tab="historial" onclick="showSection('historial')">Historial</button>
+    <button data-tab="gastos" onclick="showSection('gastos')">Gastos</button>
+    <button data-tab="motos" onclick="showSection('motos')">Mis motos</button>
+  </div>
+
+  <section id="inicio" class="section active">
+    <div class="cards">
+      <div class="card"><div class="muted">Motos registradas</div><div class="metric" id="mCount">2</div></div>
+      <div class="card"><div class="muted">Registros</div><div class="metric" id="rCount">0</div></div>
+      <div class="card"><div class="muted">Gasto acumulado</div><div class="metric" id="gTotal">$0</div></div>
+      <div class="card"><div class="muted">Último kilometraje</div><div class="metric" id="kmLast">—</div></div>
+    </div>
+    <div class="panel"><h2>Resumen por motocicleta</h2><div id="bikeSummary"></div></div>
+    <div class="panel" style="margin-top:12px"><h2>Últimos movimientos</h2><div id="recent"></div></div>
+    <div class="note">Tus datos se guardan en este dispositivo y navegador. Usa «Copia de seguridad» periódicamente para conservarlos o trasladarlos a otro teléfono.</div>
+  </section>
+
+  <section id="registro" class="section">
+    <div class="panel">
+      <h2 id="formTitle">Registrar mantenimiento</h2>
+      <form id="entryForm">
+        <input type="hidden" id="editId">
+        <div class="formgrid">
+          <div><label for="bike">Motocicleta *</label><select id="bike" required></select></div>
+          <div><label for="date">Fecha *</label><input id="date" type="date" required></div>
+          <div><label for="km">Kilometraje (km) *</label><input id="km" type="number" min="0" step="1" placeholder="Ej. 25000" required></div>
+          <div><label for="type">Tipo de trabajo *</label><select id="type" required><option value="">Seleccionar</option><option>Cambio de aceite</option><option>Repuestos</option><option>Frenos</option><option>Cadena y transmisión</option><option>Llantas</option><option>Revisión general</option><option>Reparación</option><option>Otro</option></select></div>
+          <div class="full"><label for="description">Trabajo realizado / repuesto</label><input id="description" placeholder="Ej. Aceite 20W-50, bujía, pastillas de freno"></div>
+          <div><label for="brand">Marca / referencia</label><input id="brand" placeholder="Ej. Motul, NGK..."></div>
+          <div><label for="partCost">Valor repuesto ($)</label><input id="partCost" type="number" min="0" step="100" placeholder="0"></div>
+          <div><label for="oilCost">Valor aceite ($)</label><input id="oilCost" type="number" min="0" step="100" placeholder="0"></div>
+          <div><label for="labor">Mano de obra ($)</label><input id="labor" type="number" min="0" step="100" placeholder="0"></div>
+          <div class="full"><label for="notes">Observaciones</label><textarea id="notes" rows="3" placeholder="Detalles, próxima revisión, taller, etc."></textarea></div>
+        </div>
+        <div class="actions"><button type="submit">Guardar registro</button><button type="button" class="secondary" onclick="resetForm()">Limpiar</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="historial" class="section">
+    <div class="panel">
+      <div class="row"><h2>Historial de mantenimiento</h2><select id="filterBike" style="max-width:190px" onchange="render()"><option value="">Todas las motos</option></select></div>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+  <section id="gastos" class="section">
+    <div class="panel"><h2>Control de gastos</h2><div class="cards">
+      <div class="card"><div class="muted">Repuestos</div><div class="metric" id="partsTotal">$0</div></div>
+      <div class="card"><div class="muted">Aceite</div><div class="metric" id="oilTotal">$0</div></div>
+      <div class="card"><div class="muted">Mano de obra</div><div class="metric" id="laborTotal">$0</div></div>
+      <div class="card"><div class="muted">Total</div><div class="metric total" id="allTotal">$0</div></div>
+    </div><div id="expenseByBike"></div></div>
+  </section>
+
+  <section id="motos" class="section">
+    <div class="panel"><h2>Mis motocicletas</h2><div id="bikeList"></div>
+      <h3 style="margin-top:18px">Agregar motocicleta</h3>
+      <div class="formgrid"><div><label>Marca</label><input id="newMake" placeholder="Ej. Yamaha"></div><div><label>Modelo</label><input id="newModel" placeholder="Ej. FZ16"></div><div><label>Año (opcional)</label><input id="newYear" type="number" placeholder="Ej. 2016"></div><div><label>Placa (opcional)</label><input id="newPlate" placeholder="Placa"></div></div>
+      <div class="actions"><button onclick="addBike()">Agregar moto</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const KEY='miMotoBitacora_v1';
+const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
+const today=()=>new Date().toISOString().slice(0,10);
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{bikes:[
+{id:'b1',make:'Yamaha',model:'FZ16',year:'',plate:''},
+{id:'b2',make:'Honda',model:'CB125F',year:'',plate:''}
+],entries:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function bikeName(b){return `${b.make} ${b.model}${b.year?' · '+b.year:''}`}
+function populate(){
+ const opts=data.bikes.map(b=>`<option value="${b.id}">${bikeName(b)}</option>`).join('');
+ document.getElementById('bike').innerHTML=opts||'<option value="">Agrega una moto primero</option>';
+ const f=document.getElementById('filterBike');const v=f.value;
+ f.innerHTML='<option value="">Todas las motos</option>'+opts;f.value=v;
+}
+function total(e){return (+e.partCost||0)+(+e.oilCost||0)+(+e.labor||0)}
+function sorted(){return [...data.entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(+b.km)-(+a.km))}
+function render(){
+ populate();
+ const entries=sorted(), sum=entries.reduce((s,e)=>s+total(e),0);
+ document.getElementById('mCount').textContent=data.bikes.length;
+ document.getElementById('rCount').textContent=entries.length;
+ document.getElementById('gTotal').textContent=money(sum);
+ document.getElementById('kmLast').textContent=entries.length?Math.max(...entries.map(e=>+e.km||0)).toLocaleString('es-CO')+' km':'—';
+ document.getElementById('bikeSummary').innerHTML=data.bikes.map(b=>{
+  const es=entries.filter(e=>e.bike===b.id), gasto=es.reduce((s,e)=>s+total(e),0), last=es[0];
+  return `<div class="listitem row"><div><b>${bikeName(b)}</b><div class="muted">${es.length} mantenimientos · ${last?'Último: '+last.date+' · '+Number(last.km).toLocaleString('es-CO')+' km':'Sin registros'}</div></div><b>${money(gasto)}</b></div>`;
+ }).join('')||'<div class="empty">Agrega tu primera motocicleta.</div>';
+ document.getElementById('recent').innerHTML=entries.slice(0,5).map(entryHTML).join('')||'<div class="empty">Todavía no hay mantenimientos registrados.</div>';
+ const filter=document.getElementById('filterBike').value;
+ const filtered=entries.filter(e=>!filter||e.bike===filter);
+ document.getElementById('historyList').innerHTML=filtered.map(entryHTML).join('')||'<div class="empty">No hay registros para mostrar.</div>';
+ const parts=entries.reduce((s,e)=>s+(+e.partCost||0),0),oil=entries.reduce((s,e)=>s+(+e.oilCost||0),0),labor=entries.reduce((s,e)=>s+(+e.labor||0),0);
+ document.getElementById('partsTotal').textContent=money(parts);document.getElementById('oilTotal').textContent=money(oil);document.getElementById('laborTotal').textContent=money(labor);document.getElementById('allTotal').textContent=money(parts+oil+labor);
+ document.getElementById('expenseByBike').innerHTML=data.bikes.map(b=>{let es=entries.filter(e=>e.bike===b.id);return `<div class="listitem row"><b>${bikeName(b)}</b><b>${money(es.reduce((s,e)=>s+total(e),0))}</b></div>`}).join('');
+ document.getElementById('bikeList').innerHTML=data.bikes.map(b=>`<div class="listitem row"><div><b>${bikeName(b)}</b><div class="muted">${b.plate?'Placa: '+b.plate:'Placa no registrada'}</div></div><button class="danger small" onclick="deleteBike('${b.id}')">Eliminar</button></div>`).join('');
+}
+function entryHTML(e){
+ const b=data.bikes.find(x=>x.id===e.bike),name=b?bikeName(b):'Moto eliminada';
+ return `<div class="listitem"><div class="row"><div><b>${e.description||e.type}</b><div class="muted">${name} · ${e.date} · ${Number(e.km).toLocaleString('es-CO')} km</div></div><span class="pill">${e.type}</span></div>
+ <div class="row" style="margin-top:7px"><span class="muted">${[e.brand,e.notes].filter(Boolean).join(' · ')||'Sin observaciones'}</span><span class="money">${money(total(e))}</span></div>
+ <div class="muted" style="margin-top:4px">Repuesto: ${money(e.partCost)} · Aceite: ${money(e.oilCost)} · Mano de obra: ${money(e.labor)}</div>
+ <div class="actions"><button class="secondary small" onclick="editEntry('${e.id}')">Editar</button><button class="danger small" onclick="deleteEntry('${e.id}')">Eliminar</button></div></div>`;
+}
+function showSection(id){
+ document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+ if(id==='registro'&&!document.getElementById('date').value)document.getElementById('date').value=today();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetForm(){document.getElementById('entryForm').reset();document.getElementById('editId').value='';document.getElementById('date').value=today();document.getElementById('formTitle').textContent='Registrar mantenimiento'}
+document.getElementById('entryForm').addEventListener('submit',ev=>{
+ ev.preventDefault();
+ const id=document.getElementById('editId').value||('e'+Date.now());
+ const e={id,bike:val('bike'),date:val('date'),km:val('km'),type:val('type'),description:val('description'),brand:val('brand'),partCost:val('partCost'),oilCost:val('oilCost'),labor:val('labor'),notes:val('notes')};
+ const i=data.entries.findIndex(x=>x.id===id);if(i>=0)data.entries[i]=e;else data.entries.push(e);
+ save();resetForm();showSection('historial');
+});
+function val(id){return document.getElementById(id).value}
+function editEntry(id){const e=data.entries.find(x=>x.id===id);if(!e)return;showSection('registro');for(const k of ['bike','date','km','type','description','brand','partCost','oilCost','labor','notes'])document.getElementById(k).value=e[k]??'';document.getElementById('editId').value=e.id;document.getElementById('formTitle').textContent='Editar mantenimiento'}
+function deleteEntry(id){if(confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')){data.entries=data.entries.filter(e=>e.id!==id);save()}}
+function addBike(){const make=val('newMake').trim(),model=val('newModel').trim();if(!make||!model){alert('Escribe la marca y el modelo.');return}data.bikes.push({id:'b'+Date.now(),make,model,year:val('newYear'),plate:val('newPlate').trim()});['newMake','newModel','newYear','newPlate'].forEach(id=>document.getElementById(id).value='');save()}
+function deleteBike(id){if(data.entries.some(e=>e.bike===id)){alert('Esta moto tiene registros. No se puede eliminar para proteger tu historial.');return}if(confirm('¿Eliminar esta motocicleta?')){data.bikes=data.bikes.filter(b=>b.id!==id);save()}}
+function exportJSON(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mi-moto-respaldo-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importJSON(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.bikes)||!Array.isArray(d.entries))throw 0;if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){data=d;save();alert('Copia restaurada correctamente.')}}catch(e){alert('El archivo no parece ser una copia válida de MI MOTO.')}ev.target.value=''};r.readAsText(file)}
+document.getElementById('today').textContent=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'});
+resetForm();render();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
