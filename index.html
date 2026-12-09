@@ -19,7 +19,6 @@ button,.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:700;backgr
 button.secondary{background:#e8edf7;color:#24334e}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:7px 10px;font-size:12px}
 select,input,textarea{width:100%;padding:11px 12px;border:1px solid #d8dfeb;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
 label{display:block;font-size:12px;font-weight:750;color:#526078;margin:0 0 5px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 3px 12px #17203308}
 .metric{font-size:21px;font-weight:850;margin-top:4px}.muted{color:var(--muted);font-size:12px}
@@ -34,8 +33,10 @@ h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
 .full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .empty{padding:24px 10px;text-align:center;color:var(--muted)}
 .note{background:#fff8e9;border:1px solid #f2dfb8;border-radius:12px;padding:11px 13px;color:#75501b;font-size:12px;margin:12px 0}
-.hidden{display:none!important}.total{color:var(--green)}
-@media(max-width:620px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid,.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.metric{font-size:19px}.head{align-items:flex-start}}
+.status{border-radius:12px;padding:11px 12px;margin:9px 0;font-weight:700}
+.status.ok{background:#eaf7f0;color:#126342}.status.warn{background:#fff5df;color:#85520a}.status.late{background:#fff0f0;color:#a52c35}
+.hidden{display:none!important}.total{color:var(--green)}.settingsgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:540px;margin-top:10px}
+@media(max-width:620px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.metric{font-size:19px}.head{align-items:flex-start}.settingsgrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -60,11 +61,12 @@ h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
       <div class="card"><div class="muted">Motos registradas</div><div class="metric" id="mCount">2</div></div>
       <div class="card"><div class="muted">Registros</div><div class="metric" id="rCount">0</div></div>
       <div class="card"><div class="muted">Gasto acumulado</div><div class="metric" id="gTotal">$0</div></div>
-      <div class="card"><div class="muted">Último kilometraje</div><div class="metric" id="kmLast">—</div></div>
+      <div class="card"><div class="muted">Último kilometraje registrado</div><div class="metric" id="kmLast">—</div></div>
     </div>
-    <div class="panel"><h2>Resumen por motocicleta</h2><div id="bikeSummary"></div></div>
+    <div class="panel"><h2>🔔 Próximos cambios de aceite</h2><div class="muted">El cálculo usa el kilometraje actual y el intervalo que configures para cada moto.</div><div id="reminders"></div></div>
+    <div class="panel" style="margin-top:12px"><h2>Resumen por motocicleta</h2><div id="bikeSummary"></div></div>
     <div class="panel" style="margin-top:12px"><h2>Últimos movimientos</h2><div id="recent"></div></div>
-    <div class="note">Tus datos se guardan en este dispositivo y navegador. Usa «Copia de seguridad» periódicamente para conservarlos o trasladarlos a otro teléfono.</div>
+    <div class="note">Los recordatorios son avisos dentro de la aplicación, no notificaciones automáticas del teléfono. Los datos se guardan en este dispositivo y navegador. Haz copias de seguridad periódicas.</div>
   </section>
 
   <section id="registro" class="section">
@@ -106,7 +108,7 @@ h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
   </section>
 
   <section id="motos" class="section">
-    <div class="panel"><h2>Mis motocicletas</h2><div id="bikeList"></div>
+    <div class="panel"><h2>Mis motocicletas</h2><div class="muted">Configura el kilometraje actual y cada cuántos kilómetros quieres que MI MOTO te recuerde revisar/cambiar el aceite. Usa el intervalo indicado por el manual de tu moto o por tu mecánico.</div><div id="bikeList"></div>
       <h3 style="margin-top:18px">Agregar motocicleta</h3>
       <div class="formgrid"><div><label>Marca</label><input id="newMake" placeholder="Ej. Yamaha"></div><div><label>Modelo</label><input id="newModel" placeholder="Ej. FZ16"></div><div><label>Año (opcional)</label><input id="newYear" type="number" placeholder="Ej. 2016"></div><div><label>Placa (opcional)</label><input id="newPlate" placeholder="Placa"></div></div>
       <div class="actions"><button onclick="addBike()">Agregar moto</button></div>
@@ -117,10 +119,8 @@ h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 8px}
 const KEY='miMotoBitacora_v1';
 const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
 const today=()=>new Date().toISOString().slice(0,10);
-let data=JSON.parse(localStorage.getItem(KEY)||'null')||{bikes:[
-{id:'b1',make:'Yamaha',model:'FZ16',year:'',plate:''},
-{id:'b2',make:'Honda',model:'CB125F',year:'',plate:''}
-],entries:[]};
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{bikes:[{id:'b1',make:'Yamaha',model:'FZ16',year:'',plate:''},{id:'b2',make:'Honda',model:'CB125F',year:'',plate:''}],entries:[]};
+data.bikes.forEach(b=>{if(b.oilIntervalKm===undefined)b.oilIntervalKm='';if(b.currentKm===undefined)b.currentKm='';});
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function bikeName(b){return `${b.make} ${b.model}${b.year?' · '+b.year:''}`}
 function populate(){
@@ -131,6 +131,16 @@ function populate(){
 }
 function total(e){return (+e.partCost||0)+(+e.oilCost||0)+(+e.labor||0)}
 function sorted(){return [...data.entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(+b.km)-(+a.km))}
+function lastOil(bikeId){return data.entries.filter(e=>e.bike===bikeId&&e.type==='Cambio de aceite').sort((a,b)=>(+b.km)-(+a.km))[0]}
+function reminderHTML(b){
+ const last=lastOil(b.id), interval=Number(b.oilIntervalKm), current=Number(b.currentKm);
+ if(!last)return `<div class="status warn"><b>${bikeName(b)}:</b> registra tu último cambio de aceite para activar el cálculo.</div>`;
+ if(!interval||interval<=0||!current)return `<div class="status warn"><b>${bikeName(b)}:</b> falta configurar ${!current?'el kilometraje actual':''}${!current&&!interval?' y ':''}${!interval?'el intervalo de cambio':''} en «Mis motos».</div>`;
+ const due=Number(last.km)+interval, remaining=due-current;
+ if(remaining<=0)return `<div class="status late"><b>${bikeName(b)}:</b> cambio de aceite pendiente o vencido. Próximo cambio: ${due.toLocaleString('es-CO')} km. Estás ${Math.abs(remaining).toLocaleString('es-CO')} km por encima.</div>`;
+ if(remaining<=300)return `<div class="status warn"><b>${bikeName(b)}:</b> se aproxima el cambio. Faltan ${remaining.toLocaleString('es-CO')} km (a los ${due.toLocaleString('es-CO')} km).</div>`;
+ return `<div class="status ok"><b>${bikeName(b)}:</b> próximo cambio a los ${due.toLocaleString('es-CO')} km. Faltan ${remaining.toLocaleString('es-CO')} km.</div>`;
+}
 function render(){
  populate();
  const entries=sorted(), sum=entries.reduce((s,e)=>s+total(e),0);
@@ -138,47 +148,34 @@ function render(){
  document.getElementById('rCount').textContent=entries.length;
  document.getElementById('gTotal').textContent=money(sum);
  document.getElementById('kmLast').textContent=entries.length?Math.max(...entries.map(e=>+e.km||0)).toLocaleString('es-CO')+' km':'—';
+ document.getElementById('reminders').innerHTML=data.bikes.map(reminderHTML).join('')||'<div class="empty">Agrega una motocicleta.</div>';
  document.getElementById('bikeSummary').innerHTML=data.bikes.map(b=>{
   const es=entries.filter(e=>e.bike===b.id), gasto=es.reduce((s,e)=>s+total(e),0), last=es[0];
   return `<div class="listitem row"><div><b>${bikeName(b)}</b><div class="muted">${es.length} mantenimientos · ${last?'Último: '+last.date+' · '+Number(last.km).toLocaleString('es-CO')+' km':'Sin registros'}</div></div><b>${money(gasto)}</b></div>`;
  }).join('')||'<div class="empty">Agrega tu primera motocicleta.</div>';
  document.getElementById('recent').innerHTML=entries.slice(0,5).map(entryHTML).join('')||'<div class="empty">Todavía no hay mantenimientos registrados.</div>';
  const filter=document.getElementById('filterBike').value;
- const filtered=entries.filter(e=>!filter||e.bike===filter);
- document.getElementById('historyList').innerHTML=filtered.map(entryHTML).join('')||'<div class="empty">No hay registros para mostrar.</div>';
+ document.getElementById('historyList').innerHTML=entries.filter(e=>!filter||e.bike===filter).map(entryHTML).join('')||'<div class="empty">No hay registros para mostrar.</div>';
  const parts=entries.reduce((s,e)=>s+(+e.partCost||0),0),oil=entries.reduce((s,e)=>s+(+e.oilCost||0),0),labor=entries.reduce((s,e)=>s+(+e.labor||0),0);
  document.getElementById('partsTotal').textContent=money(parts);document.getElementById('oilTotal').textContent=money(oil);document.getElementById('laborTotal').textContent=money(labor);document.getElementById('allTotal').textContent=money(parts+oil+labor);
  document.getElementById('expenseByBike').innerHTML=data.bikes.map(b=>{let es=entries.filter(e=>e.bike===b.id);return `<div class="listitem row"><b>${bikeName(b)}</b><b>${money(es.reduce((s,e)=>s+total(e),0))}</b></div>`}).join('');
- document.getElementById('bikeList').innerHTML=data.bikes.map(b=>`<div class="listitem row"><div><b>${bikeName(b)}</b><div class="muted">${b.plate?'Placa: '+b.plate:'Placa no registrada'}</div></div><button class="danger small" onclick="deleteBike('${b.id}')">Eliminar</button></div>`).join('');
+ document.getElementById('bikeList').innerHTML=data.bikes.map(b=>`<div class="listitem"><div class="row"><div><b>${bikeName(b)}</b><div class="muted">${b.plate?'Placa: '+b.plate:'Placa no registrada'}</div></div><button class="danger small" onclick="deleteBike('${b.id}')">Eliminar</button></div><div class="settingsgrid"><div><label>Kilometraje actual</label><input id="current-${b.id}" type="number" min="0" value="${b.currentKm??''}" placeholder="Ej. 25800"></div><div><label>Intervalo aceite (km)</label><input id="interval-${b.id}" type="number" min="1" value="${b.oilIntervalKm??''}" placeholder="Según manual"></div></div><div class="actions"><button class="secondary small" onclick="saveBikeSettings('${b.id}')">Guardar datos y recordatorio</button></div></div>`).join('');
 }
 function entryHTML(e){
  const b=data.bikes.find(x=>x.id===e.bike),name=b?bikeName(b):'Moto eliminada';
- return `<div class="listitem"><div class="row"><div><b>${e.description||e.type}</b><div class="muted">${name} · ${e.date} · ${Number(e.km).toLocaleString('es-CO')} km</div></div><span class="pill">${e.type}</span></div>
- <div class="row" style="margin-top:7px"><span class="muted">${[e.brand,e.notes].filter(Boolean).join(' · ')||'Sin observaciones'}</span><span class="money">${money(total(e))}</span></div>
- <div class="muted" style="margin-top:4px">Repuesto: ${money(e.partCost)} · Aceite: ${money(e.oilCost)} · Mano de obra: ${money(e.labor)}</div>
- <div class="actions"><button class="secondary small" onclick="editEntry('${e.id}')">Editar</button><button class="danger small" onclick="deleteEntry('${e.id}')">Eliminar</button></div></div>`;
+ return `<div class="listitem"><div class="row"><div><b>${e.description||e.type}</b><div class="muted">${name} · ${e.date} · ${Number(e.km).toLocaleString('es-CO')} km</div></div><span class="pill">${e.type}</span></div><div class="row" style="margin-top:7px"><span class="muted">${[e.brand,e.notes].filter(Boolean).join(' · ')||'Sin observaciones'}</span><span class="money">${money(total(e))}</span></div><div class="muted" style="margin-top:4px">Repuesto: ${money(e.partCost)} · Aceite: ${money(e.oilCost)} · Mano de obra: ${money(e.labor)}</div><div class="actions"><button class="secondary small" onclick="editEntry('${e.id}')">Editar</button><button class="danger small" onclick="deleteEntry('${e.id}')">Eliminar</button></div></div>`;
 }
-function showSection(id){
- document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));
- document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
- if(id==='registro'&&!document.getElementById('date').value)document.getElementById('date').value=today();
- window.scrollTo({top:0,behavior:'smooth'});
-}
+function showSection(id){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='registro'&&!document.getElementById('date').value)document.getElementById('date').value=today();window.scrollTo({top:0,behavior:'smooth'});}
 function resetForm(){document.getElementById('entryForm').reset();document.getElementById('editId').value='';document.getElementById('date').value=today();document.getElementById('formTitle').textContent='Registrar mantenimiento'}
-document.getElementById('entryForm').addEventListener('submit',ev=>{
- ev.preventDefault();
- const id=document.getElementById('editId').value||('e'+Date.now());
- const e={id,bike:val('bike'),date:val('date'),km:val('km'),type:val('type'),description:val('description'),brand:val('brand'),partCost:val('partCost'),oilCost:val('oilCost'),labor:val('labor'),notes:val('notes')};
- const i=data.entries.findIndex(x=>x.id===id);if(i>=0)data.entries[i]=e;else data.entries.push(e);
- save();resetForm();showSection('historial');
-});
+document.getElementById('entryForm').addEventListener('submit',ev=>{ev.preventDefault();const id=document.getElementById('editId').value||('e'+Date.now());const e={id,bike:val('bike'),date:val('date'),km:val('km'),type:val('type'),description:val('description'),brand:val('brand'),partCost:val('partCost'),oilCost:val('oilCost'),labor:val('labor'),notes:val('notes')};const i=data.entries.findIndex(x=>x.id===id);if(i>=0)data.entries[i]=e;else data.entries.push(e);const b=data.bikes.find(x=>x.id===e.bike);if(b&&(!b.currentKm||Number(e.km)>Number(b.currentKm)))b.currentKm=e.km;save();resetForm();showSection('historial');});
 function val(id){return document.getElementById(id).value}
 function editEntry(id){const e=data.entries.find(x=>x.id===id);if(!e)return;showSection('registro');for(const k of ['bike','date','km','type','description','brand','partCost','oilCost','labor','notes'])document.getElementById(k).value=e[k]??'';document.getElementById('editId').value=e.id;document.getElementById('formTitle').textContent='Editar mantenimiento'}
 function deleteEntry(id){if(confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')){data.entries=data.entries.filter(e=>e.id!==id);save()}}
-function addBike(){const make=val('newMake').trim(),model=val('newModel').trim();if(!make||!model){alert('Escribe la marca y el modelo.');return}data.bikes.push({id:'b'+Date.now(),make,model,year:val('newYear'),plate:val('newPlate').trim()});['newMake','newModel','newYear','newPlate'].forEach(id=>document.getElementById(id).value='');save()}
+function saveBikeSettings(id){const b=data.bikes.find(x=>x.id===id);if(!b)return;const current=document.getElementById('current-'+id).value,interval=document.getElementById('interval-'+id).value;if(current!==''&&Number(current)<0||interval!==''&&Number(interval)<=0){alert('Revisa los kilómetros: deben ser valores positivos.');return}b.currentKm=current;b.oilIntervalKm=interval;save();alert('Kilometraje y recordatorio guardados.');}
+function addBike(){const make=val('newMake').trim(),model=val('newModel').trim();if(!make||!model){alert('Escribe la marca y el modelo.');return}data.bikes.push({id:'b'+Date.now(),make,model,year:val('newYear'),plate:val('newPlate').trim(),currentKm:'',oilIntervalKm:''});['newMake','newModel','newYear','newPlate'].forEach(id=>document.getElementById(id).value='');save()}
 function deleteBike(id){if(data.entries.some(e=>e.bike===id)){alert('Esta moto tiene registros. No se puede eliminar para proteger tu historial.');return}if(confirm('¿Eliminar esta motocicleta?')){data.bikes=data.bikes.filter(b=>b.id!==id);save()}}
 function exportJSON(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mi-moto-respaldo-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
-function importJSON(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.bikes)||!Array.isArray(d.entries))throw 0;if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){data=d;save();alert('Copia restaurada correctamente.')}}catch(e){alert('El archivo no parece ser una copia válida de MI MOTO.')}ev.target.value=''};r.readAsText(file)}
+function importJSON(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.bikes)||!Array.isArray(d.entries))throw 0;d.bikes.forEach(b=>{if(b.oilIntervalKm===undefined)b.oilIntervalKm='';if(b.currentKm===undefined)b.currentKm=''});if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){data=d;save();alert('Copia restaurada correctamente.')}}catch(e){alert('El archivo no parece ser una copia válida de MI MOTO.')}ev.target.value=''};r.readAsText(file)}
 document.getElementById('today').textContent=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'});
 resetForm();render();
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
